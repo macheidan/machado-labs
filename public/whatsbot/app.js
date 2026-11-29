@@ -676,6 +676,7 @@
       // Revisao de 28/11, respostas do Fábio em 29/11/2026 (whatsbot src/loja.js PADRAO).
       { id: 'metadeNaSuper', rot: 'Super com "metade X, metade Y e Z": X entra em duas partes e "metade X" vai na observação da pizza.', t: 'sn', p: 'sim' },
       { id: 'statusChamaAtendente', rot: 'Conversa aberta perguntando de pedido já feito ("meu pedido está chegando?") chama a atendente na primeira vez.', t: 'sn', p: 'sim' },
+      { id: 'imagemNoResumo', rot: 'Imagem que chega com o resumo na tela, faltando só o pagamento: a Izza pede por escrito e a forma de pagamento; na segunda imagem, atendente.', t: 'sn', p: 'sim' },
     ] },
     { titulo: 'Pagamento', itens: [
       { id: 'dinheiro', rot: 'Aceita dinheiro', t: 'sn', p: 'sim' },
