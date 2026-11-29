@@ -673,6 +673,9 @@
       { id: 'cortarFatiada', rot: '"Cortar" quer dizer fatiada, anotada na pizza.', t: 'sn', p: 'sim' },
       { id: 'pequenaCombo', rot: 'Pequena doce inteira junto de Grande ou Super entra como combo.', t: 'sn', p: 'sim' },
       { id: 'pequenaSemComentar', rot: 'Pequena fora do combo (meio a meio, outro sabor) sai pela tabela, sem a Izza falar de combo nem de tabela.', t: 'sn', p: 'sim' },
+      // Revisao de 28/11, respostas do Fábio em 29/11/2026 (whatsbot src/loja.js PADRAO).
+      { id: 'metadeNaSuper', rot: 'Super com "metade X, metade Y e Z": X entra em duas partes e "metade X" vai na observação da pizza.', t: 'sn', p: 'sim' },
+      { id: 'statusChamaAtendente', rot: 'Conversa aberta perguntando de pedido já feito ("meu pedido está chegando?") chama a atendente na primeira vez.', t: 'sn', p: 'sim' },
     ] },
     { titulo: 'Pagamento', itens: [
       { id: 'dinheiro', rot: 'Aceita dinheiro', t: 'sn', p: 'sim' },
