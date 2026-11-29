@@ -762,6 +762,7 @@
     { diz: 'chocolate preto com branco', e: 'Chocoduo', tipo: 'sabor', ativo: true },
     { diz: 'chocolate branco com preto', e: 'Chocoduo', tipo: 'sabor', ativo: true },
     { diz: 'chocolate', e: 'Choco Preto', tipo: 'borda', ativo: true },
+    { diz: 'queijo', e: 'Mozzarella', tipo: 'sabor', ativo: true },
   ];
   function fichaPadrao(l) {
     var c = l.padroes && l.padroes.cardapio, v = {};
