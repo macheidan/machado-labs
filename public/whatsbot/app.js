@@ -764,6 +764,8 @@
     { diz: 'chocolate', e: 'Choco Preto', tipo: 'borda', ativo: true },
     { diz: 'queijo', e: 'Mozzarella', tipo: 'sabor', ativo: true },
   ];
+  // Palavras que a Izza nao usa (29/11/2026). A MESMA lista do bot: whatsbot src/loja.js PALAVRAS_PROIBIDAS_PADRAO.
+  var PALAVRAS_PADRAO = ['tô com', 'to com', 'gourmet', 'premium', 'exclusivo', 'exclusiva'];
   function fichaPadrao(l) {
     var c = l.padroes && l.padroes.cardapio, v = {};
     FICHA_GRUPOS.forEach(function (g) {
@@ -786,7 +788,7 @@
       var min = Math.min.apply(null, [t.min].concat(vars.map(function (v) { return v.min; })));
       return { id: t.id, nome: t.nome.replace(/\s*\d+\s*cm.*/, ''), cm: cm, preco: t.preco, min: min, max: t.max, serve: SERVE[t.id] || '', fatias: FATIAS[t.id] || '', ativo: true };
     }) : [];
-    return { valores: v, tamanhos: tam, outras: [], apelidos: JSON.parse(JSON.stringify(APELIDOS_PADRAO)), cardapio: copiaCardapio(c), bairros: [], pagamento: pagamentoPadrao(v) };
+    return { valores: v, tamanhos: tam, outras: [], apelidos: JSON.parse(JSON.stringify(APELIDOS_PADRAO)), palavrasProibidas: PALAVRAS_PADRAO.slice(), cardapio: copiaCardapio(c), bairros: [], pagamento: pagamentoPadrao(v) };
   }
   // pedaços da ficha usados fora de pgFicha (Horários e Entrega, 26/11/2026)
   var ITEM_FICHA = {};
@@ -798,6 +800,7 @@
     Object.keys(pad.valores).forEach(function (k) { if (f.valores[k] === undefined) f.valores[k] = pad.valores[k]; });
     // ficha salva antes de 27/11/2026 nao tem a lista: nasce com a de fabrica, que e o que o bot ja usa
     if (!Array.isArray(f.apelidos)) f.apelidos = JSON.parse(JSON.stringify(APELIDOS_PADRAO));
+    if (!Array.isArray(f.palavrasProibidas)) f.palavrasProibidas = PALAVRAS_PADRAO.slice();
     // formas de pagamento so entram na ficha pela pagina Pagamento (com a ficha viva elas mudam a Izza)
     if (!(l.config.ficha && l.config.ficha.pagamento)) delete f.pagamento;
     return f;
@@ -1827,6 +1830,11 @@
     'No combo de duas pizzas, só tem acréscimo o sabor que está na lista de acréscimos do combo.',
     'Depois de lançar a pequena do combo, a Izza não pergunta o tamanho de outra pizza.',
     'Sabor achado por outro nome entra direto, sem "você quis dizer?".',
+    'O pedido nunca fecha sem o cliente ter visto o resumo.',
+    'Resposta que termina sem pergunta no meio do pedido recebe a próxima pergunta (borda e bebida, mais uma pizza, observação) ou o resumo.',
+    'A mesma pizza com outra borda troca a pizza do pedido, em vez de virar uma segunda pizza.',
+    '"Borda recheada" solta nunca vai para a observação; "s borda" quer dizer sem borda.',
+    'Travessão no meio da frase vira vírgula.',
   ];
   var NOMES_FIXOS = ['guaraná = Fruki', 'família ou super família = Super', 'requeijão = Catupiry', 'mussarela = Mozzarella', 'copa = Coppa', 'cogumelo = Champignon', 'alho e óleo = Alho'];
   // Em TEXTO, como as Regras da casa (Fábio, 27/11/2026: "não seria melhor colocar em forma de texto
@@ -1836,17 +1844,22 @@
   function rcNorm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function rcPalavras(t) { return rcNorm(t).split(' ').filter(function (p) { return p.length >= 4; }); }
   var RC_TITULO_NOMES = 'Outros nomes que o cliente usa:';
+  var RC_TITULO_PALAVRAS = 'Palavras que a Izza não usa:';
   function rcTexto(f, regras) {
     var linhas = regras.filter(function (r) { return f.valores[r.id] !== 'nao'; }).map(function (r) { return r.rot; });
     var extras = (f.regrasCodigoExtras || []).filter(function (x) { return String(x || '').trim(); });
     var nomes = (f.apelidos || []).filter(function (a) { return a.ativo !== false; }).map(function (a) { return (a.tipo === 'borda' ? 'borda de ' : '') + a.diz + ' = ' + a.e; });
-    return linhas.concat(extras).join('\n') + '\n\n' + RC_TITULO_NOMES + '\n' + nomes.join('\n');
+    var palavras = (Array.isArray(f.palavrasProibidas) ? f.palavrasProibidas : PALAVRAS_PADRAO).filter(function (p) { return String(p || '').trim(); });
+    return linhas.concat(extras).join('\n') + '\n\n' + RC_TITULO_NOMES + '\n' + nomes.join('\n') + '\n\n' + RC_TITULO_PALAVRAS + '\n' + palavras.join('\n');
   }
   function rcLe(texto, regras) {
-    var achadas = {}, apelidos = [], extras = [];
+    var achadas = {}, apelidos = [], extras = [], palavras = [], naSecaoPalavras = false;
     String(texto || '').split(/\r?\n/).forEach(function (linha) {
       var t = linha.trim();
-      if (!t || rcNorm(t) === rcNorm(RC_TITULO_NOMES)) return;
+      if (rcNorm(t) === rcNorm(RC_TITULO_PALAVRAS)) { naSecaoPalavras = true; return; }
+      if (rcNorm(t) === rcNorm(RC_TITULO_NOMES)) { naSecaoPalavras = false; return; }
+      if (!t) return;
+      if (naSecaoPalavras) { if (t.length <= 40) palavras.push(t.replace(/[.;,]+$/, '')); return; }
       var m = t.match(/^([^=]{1,60})=([^=]{1,60})$/);
       if (m) {
         var diz = m[1].trim(), e = m[2].trim().replace(/[.;]+$/, ''), borda = /^bordas?\s+(de|do|da)?\s*/i.test(diz);
@@ -1866,7 +1879,7 @@
     });
     var valores = {};
     regras.forEach(function (r) { valores[r.id] = achadas[r.id] ? 'sim' : 'nao'; });
-    return { valores: valores, apelidos: apelidos, extras: extras };
+    return { valores: valores, apelidos: apelidos, extras: extras, palavras: palavras };
   }
   function pgRegrasCodigo(el, l, htmlAbas, ligaAbas) {
     var pode = l.pode.instrucoes && l.pode.horario;
@@ -1879,6 +1892,7 @@
       '<div class="card">' + htmlAbas +
       '<p class="desc">O que a Izza faz por código, fora do texto das instruções. Uma regra por linha. Dá para ajustar as palavras de uma regra; se mudar demais, o aviso logo abaixo mostra que ela deixou de valer. Para desligar, apague a linha. ' +
       'Outro nome se escreve assim: <code>chocomisto = Chocoduo</code>; de borda, <code>borda de chocolate = Choco Preto</code> (o item igual ao nome no cardápio). ' +
+      'Embaixo de <code>Palavras que a Izza não usa:</code>, uma palavra ou expressão por linha: se ela escrever, o código manda refazer a frase. ' +
       'Regra nova, que o código não conhece, não tem efeito aqui: essa vai em Regras da casa.</p><div id="rc-aviso"></div>' +
       '<div class="linha" style="justify-content:flex-end;margin-bottom:8px"><span class="muted small"><span id="rc-cont">0</span> caracteres</span></div>' +
       '<textarea id="rc-txt" class="mono" rows="20"' + (pode ? '' : ' readonly') + '>' + esc(texto) + '</textarea>' +
@@ -1899,7 +1913,7 @@
     tx.oninput = confere; confere();
     var grava = function (lido, msg) {
       f.valores = Object.assign({}, f.valores, lido.valores);
-      f.apelidos = lido.apelidos; f.regrasCodigoExtras = lido.extras;
+      f.apelidos = lido.apelidos; f.regrasCodigoExtras = lido.extras; f.palavrasProibidas = lido.palavras || [];
       return salvar('ficha', { loja: l.id, ficha: f }, msg);
     };
     if ($('#rc-salva', el)) $('#rc-salva', el).onclick = function () {
@@ -1910,7 +1924,7 @@
     if ($('#rc-padrao', el)) $('#rc-padrao', el).onclick = function () {
       confirma('Voltar todas as regras do código e os outros nomes ao padrão?', 'Voltar ao padrão', function () {
         var v = {}; regras.forEach(function (r) { v[r.id] = 'sim'; });
-        return grava({ valores: v, apelidos: JSON.parse(JSON.stringify(APELIDOS_PADRAO)), extras: [] }, 'De volta ao padrão.');
+        return grava({ valores: v, apelidos: JSON.parse(JSON.stringify(APELIDOS_PADRAO)), extras: [], palavras: PALAVRAS_PADRAO.slice() }, 'De volta ao padrão.');
       });
     };
   }
