@@ -1835,6 +1835,9 @@
     'A mesma pizza com outra borda troca a pizza do pedido, em vez de virar uma segunda pizza.',
     '"Borda recheada" solta nunca vai para a observação; "s borda" quer dizer sem borda.',
     'Travessão no meio da frase vira vírgula.',
+    'Endereço repetido no cadastro (mesma rua, número e apartamento, com ou sem o nome do condomínio) conta como um só: fica o primeiro e não sai lista.',
+    'Pergunta de tempo com o pedido já na loja ("20 min?") recebe o tempo da loja; a Izza nunca diz que uma atendente vai conferir sem ter chamado.',
+    '"Valor", "total" ou "preço" sozinhos depois do pedido são pergunta, não agradecimento.',
   ];
   var NOMES_FIXOS = ['guaraná = Fruki', 'família ou super família = Super', 'requeijão = Catupiry', 'mussarela = Mozzarella', 'copa = Coppa', 'cogumelo = Champignon', 'alho e óleo = Alho'];
   // Em TEXTO, como as Regras da casa (Fábio, 27/11/2026: "não seria melhor colocar em forma de texto
