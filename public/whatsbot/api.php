@@ -89,6 +89,7 @@ function descreve_mud($mud) {
         elseif ($k === 'tempoRetirada') $t[] = 'retirada ' . $v;
         elseif ($k === 'escopo') $t[] = $v['modo'] === 'todos' ? 'atende todo cliente' : ($v['modo'] === 'faixa' ? 'faixa ' . $v['de'] . 'h–' . $v['ate'] . 'h' : 'só números de teste');
         elseif ($k === 'foraDaLista') $t[] = 'fora da faixa: ' . ($v === 'aviso' ? 'avisa' : 'silêncio');
+        elseif ($k === 'raciocinio') $t[] = 'raciocínio da loja: ' . ($v ? $v : 'padrão do servidor');
         elseif ($k === 'experimento') $t[] = $v ? 'experimento: raciocínio ' . ($v['raciocinio'] ? $v['raciocinio'] : 'padrão') . ', leitura do cliente ' . ($v['leitura'] ? 'ligada' : 'desligada') . ', ' . implode(', ', $v['numeros']) : 'experimento desligado';
     }
     return implode(' · ', $t);
@@ -760,6 +761,14 @@ case 'config':
             if (!in_array($d['foraDaLista'], array('silencio', 'aviso'), true)) falha(400, 'foraDaLista');
             $mud['foraDaLista'] = $d['foraDaLista'];
         }
+    }
+    // Raciocinio da loja (03/12/2026, Fábio: "nas duas lojas a partir de Effort Medium"): vale para
+    // todo cliente. null = o do servidor. So o administrador geral (custo e tempo de resposta).
+    if (array_key_exists('raciocinio', $d)) {
+        if (!$eu['superadmin']) falha(403, 'Só o administrador geral muda o raciocínio.');
+        $r = $d['raciocinio'];
+        if ($r !== null && !in_array($r, array('none', 'low', 'medium', 'high'), true)) falha(400, 'raciocínio');
+        $mud['raciocinio'] = $r;
     }
     // Experimento (03/12/2026): outro raciocinio do modelo e/ou "Leitura do cliente" so para os
     // numeros listados. null desliga. So o administrador geral (mexe no prompt do produto).

@@ -1771,11 +1771,22 @@
       '<label class="linha" style="align-items:center;gap:10px;margin-top:10px"><span class="toggle"><input type="checkbox" id="x-leit"' + (x && x.leitura ? ' checked' : '') + '><span></span></span><span>Usar a “Leitura do cliente” no prompt</span></label>' +
       '<div class="acoes">' + (x ? '<button class="btn" id="x-off">Desligar</button>' : '') + '<button class="btn pri" id="x-sv">Salvar experimento</button></div></div>';
   }
+  // Raciocinio da loja (03/12/2026, "nas duas lojas a partir de Effort Medium"): todo cliente.
+  function htmlRaciocinio(l) {
+    var at = l.config.raciocinio || '';
+    var op = function (v, t) { return '<option value="' + v + '"' + (at === v ? ' selected' : '') + '>' + t + '</option>'; };
+    return '<div class="card"><h2>Raciocínio do modelo ' + (at ? '<span class="badge acc">' + esc(at) + '</span>' : '<span class="badge">padrão</span>') + '</h2>' +
+      '<p class="desc">Vale para todo cliente desta loja. Médio e alto pensam mais: menos erro de leitura, resposta mais lenta (~3,5 s por chamada contra ~1,4 s do baixo) e custo maior. Os números do Experimento usam o raciocínio deles. Vale em até 1 min.</p>' +
+      '<div class="linha"><label class="campo"><span>Raciocínio</span><select id="r-rac">' + op('', 'Padrão do servidor (low)') + op('low', 'Baixo (low)') + op('medium', 'Médio (medium)') + op('high', 'Alto (high)') + '</select></label></div>' +
+      '<div class="acoes"><button class="btn pri" id="r-sv">Salvar raciocínio</button></div></div>';
+  }
   function ligaExperimento(el, l) {
     // delegacao no container: o resto da pagina refaz o innerHTML depois deste cartao
     el.onclick = function (ev) {
       var id = ev.target && ev.target.id;
-      if (id === 'x-sv') {
+      if (id === 'r-sv') {
+        salvar('config', { loja: l.id, raciocinio: $('#r-rac', el).value || null }, 'Raciocínio salvo. Vale em até 1 min.');
+      } else if (id === 'x-sv') {
         var nums = $('#x-num', el).value.split(/[,;\s]+/).map(function (n) { return n.replace(/\D/g, ''); }).filter(function (n) { return n.length >= 10; });
         if (!nums.length) return toast('Informe ao menos um número.');
         salvar('config', { loja: l.id, experimento: { raciocinio: $('#x-rac', el).value || null, leitura: $('#x-leit', el).checked, numeros: nums } }, 'Experimento salvo. Vale em até 1 min.');
@@ -1805,7 +1816,7 @@
   function pgInstrucoes(el, l) {
     var pad = l.padroes && l.padroes.instrucoes, ed = l.config.instrucoes || {};
     el.innerHTML = '<div class="page-head"><div><h1>Instruções</h1><p>O texto que a Izza lê antes de toda conversa desta loja.</p></div></div>';
-    if (S.dados.eu.superadmin) { el.innerHTML += htmlExperimento(l); ligaExperimento(el, l); }
+    if (S.dados.eu.superadmin) { el.innerHTML += htmlRaciocinio(l) + htmlExperimento(l); ligaExperimento(el, l); }
     if (!pad) return semPadroes(el, l);
     var campos = Object.keys(CAMPOS).filter(function (k) { return pad[k] != null; });
     // "Regras do código" fica ao lado de "Regras da casa" (27/11/2026)
