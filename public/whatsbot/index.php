@@ -12,7 +12,7 @@ header('Referrer-Policy: no-referrer');
 
 $db = db_load();
 $eu = current_user($db);
-$v = '20261130a';
+$v = '20261203a';
 ?><!doctype html>
 <html lang="pt-BR">
 <head>

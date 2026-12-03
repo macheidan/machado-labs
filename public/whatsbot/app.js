@@ -1755,7 +1755,35 @@
     identidade: { nome: 'Identidade', desc: 'Quem é a Izza nesta loja: nome, endereço, jeito de falar. Abre o prompt.' },
     regrasCasa: { nome: 'Regras da casa', desc: 'O manual de atendimento inteiro: preço, pedido, endereço, pagamento, quando chamar atendente. Os marcadores {ASSIM} são trocados pelo bot e não podem sumir.' },
     tomEquipe: { nome: 'Tom da equipe', desc: 'Como as atendentes da loja escrevem. Hoje vale só para o número do dono (WHATSBOT_TOM_EQUIPE).' },
+    leitura: { nome: 'Leitura do cliente', desc: 'Como ler o que o cliente escreve (sim, não, "s borda", Fruki zero, pedido que já existe…): o que antes só o código sabia, escrito para a Izza. Hoje vale só para os números do experimento abaixo.' },
   };
+
+  // Experimento (03/12/2026, Fábio: "teste manual mudando o modelo para luna medio" e "quero que a
+  // interpretacao seja entendida pela llm e nao so pelo codigo"). So os numeros listados conversam
+  // com outro raciocinio e/ou com a "Leitura do cliente"; o resto dos clientes segue igual.
+  function htmlExperimento(l) {
+    var x = l.config.experimento || null;
+    var op = function (v, t) { var at = x ? (x.raciocinio || '') : ''; return '<option value="' + v + '"' + (at === v ? ' selected' : '') + '>' + t + '</option>'; };
+    return '<div class="card"><h2>Experimento ' + (x ? '<span class="badge acc">ligado</span>' : '<span class="badge">desligado</span>') + '</h2>' +
+      '<p class="desc">Só os números abaixo conversam com outro raciocínio do modelo e/ou com a aba “Leitura do cliente” no prompt. Os outros clientes seguem como estão. Vale em até 1 min.</p>' +
+      '<div class="linha"><label class="campo"><span>Raciocínio do modelo</span><select id="x-rac">' + op('', 'O mesmo dos clientes') + op('low', 'Baixo (low)') + op('medium', 'Médio (medium)') + op('high', 'Alto (high)') + '</select></label>' +
+      '<label class="campo"><span>Números (com DDD, separados por vírgula)</span><input type="text" id="x-num" value="' + esc(x ? (x.numeros || []).join(', ') : '') + '"></label></div>' +
+      '<label class="linha" style="align-items:center;gap:10px;margin-top:10px"><span class="toggle"><input type="checkbox" id="x-leit"' + (x && x.leitura ? ' checked' : '') + '><span></span></span><span>Usar a “Leitura do cliente” no prompt</span></label>' +
+      '<div class="acoes">' + (x ? '<button class="btn" id="x-off">Desligar</button>' : '') + '<button class="btn pri" id="x-sv">Salvar experimento</button></div></div>';
+  }
+  function ligaExperimento(el, l) {
+    // delegacao no container: o resto da pagina refaz o innerHTML depois deste cartao
+    el.onclick = function (ev) {
+      var id = ev.target && ev.target.id;
+      if (id === 'x-sv') {
+        var nums = $('#x-num', el).value.split(/[,;\s]+/).map(function (n) { return n.replace(/\D/g, ''); }).filter(function (n) { return n.length >= 10; });
+        if (!nums.length) return toast('Informe ao menos um número.');
+        salvar('config', { loja: l.id, experimento: { raciocinio: $('#x-rac', el).value || null, leitura: $('#x-leit', el).checked, numeros: nums } }, 'Experimento salvo. Vale em até 1 min.');
+      } else if (id === 'x-off') {
+        salvar('config', { loja: l.id, experimento: null }, 'Experimento desligado.');
+      }
+    };
+  }
   var GRUPOS = { sempre: 'Sempre disponíveis', carrinho: 'Com pizza no carrinho', triagem: 'Pedido já feito (triagem)' };
 
   function semPadroes(el, l) {
@@ -1777,6 +1805,7 @@
   function pgInstrucoes(el, l) {
     var pad = l.padroes && l.padroes.instrucoes, ed = l.config.instrucoes || {};
     el.innerHTML = '<div class="page-head"><div><h1>Instruções</h1><p>O texto que a Izza lê antes de toda conversa desta loja.</p></div></div>';
+    if (S.dados.eu.superadmin) { el.innerHTML += htmlExperimento(l); ligaExperimento(el, l); }
     if (!pad) return semPadroes(el, l);
     var campos = Object.keys(CAMPOS).filter(function (k) { return pad[k] != null; });
     // "Regras do código" fica ao lado de "Regras da casa" (27/11/2026)

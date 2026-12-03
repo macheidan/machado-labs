@@ -89,6 +89,7 @@ function descreve_mud($mud) {
         elseif ($k === 'tempoRetirada') $t[] = 'retirada ' . $v;
         elseif ($k === 'escopo') $t[] = $v['modo'] === 'todos' ? 'atende todo cliente' : ($v['modo'] === 'faixa' ? 'faixa ' . $v['de'] . 'h–' . $v['ate'] . 'h' : 'só números de teste');
         elseif ($k === 'foraDaLista') $t[] = 'fora da faixa: ' . ($v === 'aviso' ? 'avisa' : 'silêncio');
+        elseif ($k === 'experimento') $t[] = $v ? 'experimento: raciocínio ' . ($v['raciocinio'] ? $v['raciocinio'] : 'padrão') . ', leitura do cliente ' . ($v['leitura'] ? 'ligada' : 'desligada') . ', ' . implode(', ', $v['numeros']) : 'experimento desligado';
     }
     return implode(' · ', $t);
 }
@@ -760,6 +761,24 @@ case 'config':
             $mud['foraDaLista'] = $d['foraDaLista'];
         }
     }
+    // Experimento (03/12/2026): outro raciocinio do modelo e/ou "Leitura do cliente" so para os
+    // numeros listados. null desliga. So o administrador geral (mexe no prompt do produto).
+    if (array_key_exists('experimento', $d)) {
+        if (!$eu['superadmin']) falha(403, 'Só o administrador geral liga o experimento.');
+        $x = $d['experimento'];
+        if ($x === null) $mud['experimento'] = null;
+        else {
+            $rac = isset($x['raciocinio']) && $x['raciocinio'] !== null ? (string)$x['raciocinio'] : null;
+            if ($rac !== null && !in_array($rac, array('none', 'low', 'medium', 'high'), true)) falha(400, 'raciocínio');
+            $nums = array();
+            foreach ((isset($x['numeros']) && is_array($x['numeros']) ? $x['numeros'] : array()) as $n) {
+                $n = preg_replace('/\D/', '', (string)$n);
+                if (strlen($n) >= 10 && strlen($n) <= 15) $nums[] = $n;
+            }
+            if (!$nums) falha(400, 'Informe ao menos um número do experimento.');
+            $mud['experimento'] = array('raciocinio' => $rac, 'leitura' => !empty($x['leitura']), 'numeros' => array_values(array_unique($nums)));
+        }
+    }
     if (!$mud) falha(400, 'nada para mudar');
     db_tx(function (&$db) use ($eu, $loja, $mud) {
         $c = &cfg_de($db, $loja);
@@ -1093,7 +1112,7 @@ case 'ferramenta':
     if (!$pad) falha(409, 'O bot desta loja ainda não mandou os textos padrão. Espere ele ficar no ar.');
     if ($action === 'instrucao') {
         $campo = isset($d['campo']) ? (string)$d['campo'] : '';
-        $tetos = array('identidade' => 3000, 'regrasCasa' => 11500, 'tomEquipe' => 4000);
+        $tetos = array('identidade' => 3000, 'regrasCasa' => 11500, 'tomEquipe' => 4000, 'leitura' => 9000);
         if (!isset($tetos[$campo]) || !isset($pad['instrucoes'][$campo])) falha(400, 'campo');
         $padrao = (string)$pad['instrucoes'][$campo];
         $max = $tetos[$campo];
@@ -1130,7 +1149,7 @@ case 'ferramenta':
         else $c[$chave][$campo] = array($chave === 'instrucoes' ? 'texto' : 'descricao' => $novo, 'baseHash' => $baseHash, 'por' => $eu['email'], 'em' => date('c'));
         if (!$c[$chave]) $c[$chave] = new stdClass();
         $c['atualizadoEm'] = date('c');
-        $rot = $chave === 'instrucoes' ? array('identidade' => 'identidade', 'regrasCasa' => 'regras da casa', 'tomEquipe' => 'tom da equipe')[$campo] : 'ferramenta ' . $campo;
+        $rot = $chave === 'instrucoes' ? array('identidade' => 'identidade', 'regrasCasa' => 'regras da casa', 'tomEquipe' => 'tom da equipe', 'leitura' => 'leitura do cliente')[$campo] : 'ferramenta ' . $campo;
         db_log($db, $eu['email'], $loja, ($novo === null ? 'voltou ao padrão: ' : 'editou ') . $rot, $novo === null ? '' : mb_substr($novo, 0, 200));
     });
     out(200, array('ok' => true));
