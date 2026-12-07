@@ -18,7 +18,7 @@
 //   GET  ?a=bot&loja=dame               config da loja
 //   POST ?a=bot_status&loja=dame        status (online, pausa local, conexao...)
 //
-// Izza Impressora (programa do Windows): ver impressao.php (imp_parear, imp_poll, imp_resultado).
+// Izza Impressora (programa do Windows): ver impressao.php (imp_parear, imp_poll, imp_resultado, imp_acao).
 define('WB', 1);
 require __DIR__ . '/lib.php';
 require __DIR__ . '/impressao.php';
@@ -105,7 +105,7 @@ function bot_auth($db, $loja) {
     if ($hash === '' || !hash_equals($hash, hash('sha256', $m[1]))) falha(401, 'token invalido');
 }
 
-if ($action === 'imp_parear' || $action === 'imp_poll' || $action === 'imp_resultado') imp_rotas_programa($action, $method);
+if ($action === 'imp_parear' || $action === 'imp_poll' || $action === 'imp_resultado' || $action === 'imp_acao') imp_rotas_programa($action, $method);
 
 // Eventos da Saipos (webhook da Order API, 24/11/2026): a Saipos chama este endereco quando o
 // pedido que a Izza mandou muda de status la: CONFIRMED, READY_TO_DELIVER, DISPATCHED,

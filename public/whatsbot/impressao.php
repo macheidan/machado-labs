@@ -252,6 +252,80 @@ function imp_vigia($loja) {
     }
 }
 
+// Janela de alerta da Izza Impressora (07/12/2026, Fábio: "gerar uma notificação na tela ao invés
+// da aba do chrome", "no canto direito em baixo"). O mesmo que as telas cheias do painel mostram
+// (app.js atualizaChamado), na mesma ordem: cliente esperando atendente, erro (impressão que falhou,
+// pedido expirado) e pedido esperando aprovação. Do mais antigo ao mais novo dentro de cada grupo.
+function imp_alertas_tela($loja) {
+    $corte = time() - 12 * 3600;
+    $atend = array(); $erros = array(); $aprovar = array();
+    foreach (array_slice(json_read(data_dir() . '/alertas-' . $loja . '.json', array()), -300) as $a) {
+        if (!is_array($a) || !empty($a['resolvido'])) continue;
+        $tipo = imp_g($a, 'tipo');
+        if ($tipo !== 'atendente' && $tipo !== 'impressao' && $tipo !== 'expirado') continue;
+        $em = strtotime((string)(imp_g($a, 'em') ?: imp_g($a, 'recebidoEm', '')));
+        if ($em && $em <= $corte) continue;
+        $x = array('id' => (string)imp_g($a, 'id', ''), 'nome' => (string)imp_g($a, 'nome', ''), 'telefone' => imp_tel(imp_g($a, 'telefone', '')),
+            'texto' => (string)imp_g($a, 'texto', ''), 'fala' => (string)imp_g($a, 'fala', ''), 'resumo' => (string)imp_g($a, 'resumo', ''), 'codigo' => (string)imp_g($a, 'codigo', ''));
+        if ($tipo === 'atendente') $atend[] = array('tipo' => 'atendente', 'titulo' => 'Cliente quer falar com atendente') + $x;
+        else $erros[] = array('tipo' => 'erro', 'titulo' => (string)(imp_g($a, 'titulo') ?: 'Erro')) + $x;
+    }
+    $ultima = array();
+    foreach (json_read(data_dir() . '/decisoes-' . $loja . '.json', array()) as $d) if (is_array($d) && isset($d['pedido'])) $ultima[$d['pedido']] = $d;
+    foreach (array_slice(json_read(data_dir() . '/pedidos-' . $loja . '.json', array()), -150) as $p) {
+        if (!is_array($p) || imp_g($p, 'status') !== 'enviado' || empty($p['aprovaNoPainel']) || !isset($p['id'])) continue;
+        $d = isset($ultima[$p['id']]) ? $ultima[$p['id']] : null;
+        if ($d && imp_g($d, 'estado') !== 'falhou') continue;
+        if (time() - strtotime((string)imp_g($p, 'em', '')) >= 3 * 3600) continue;
+        $itens = array();
+        foreach (preg_split('/\n/', (string)imp_g($p, 'resumo', '')) as $l) if (preg_match('/^\s*[-•]\s*(.*)$/u', $l, $m)) $itens[] = str_replace('*', '', $m[1]);
+        $e = imp_g($p, 'endereco', array());
+        $lugar = imp_g($p, 'retirada') ? 'Retirada no balcão'
+            : 'Entrega: ' . (implode(', ', array_filter(array(imp_g($e, 'rua'), imp_g($e, 'numero'), imp_g($e, 'complemento'), imp_g($e, 'bairro')))) ?: 'endereço no resumo');
+        $aprovar[] = array('tipo' => 'aprovar', 'titulo' => 'Pedido novo para aprovar', 'id' => (string)$p['id'], 'nome' => (string)imp_g($p, 'nome', ''),
+            'telefone' => imp_tel(imp_g($p, 'telefone', '')), 'itens' => $itens, 'lugar' => $lugar, 'pagamento' => (string)imp_g($p, 'pagamento', ''),
+            'agendadoPara' => (string)imp_g($p, 'agendadoPara', ''), 'total' => imp_g($p, 'total') !== null ? imp_brl(imp_g($p, 'total')) : '',
+            'erro' => $d ? 'A última tentativa não deu: ' . (imp_g($d, 'erro') ?: 'erro') : '');
+    }
+    return array_merge($atend, $erros, $aprovar);
+}
+
+// botões da janela: "já estou falando com ele" / "vou resolver" (resolver) e "aprovar pedido" (aprovar).
+// Recusar fica no painel (pede o motivo). Mesmas regras de alerta_resolver e pedido_decidir do api.php.
+function imp_acao($loja, $disp, $p) {
+    $acao = (string)imp_g($p, 'acao', ''); $id = mb_substr((string)imp_g($p, 'id', ''), 0, 80);
+    if ($id === '') falha(400, 'id');
+    $dd = json_read(imp_arq_disp($loja), array('dispositivos' => array()));
+    $quem = 'Izza Impressora · ' . (string)imp_g(imp_g(imp_g($dd, 'dispositivos', array()), $disp, array()), 'nome', 'computador');
+    if ($acao === 'resolver') {
+        $n = imp_tx(data_dir() . '/alertas-' . $loja . '.json', array(), function (&$al) use ($id, $quem) {
+            $n = 0;
+            foreach ($al as &$x) {
+                if (!is_array($x) || !empty($x['resolvido']) || imp_g($x, 'id') !== $id) continue;
+                $x['resolvido'] = true; $x['resolvidoPor'] = $quem; $x['resolvidoEm'] = date('c'); $n++;
+            }
+            unset($x);
+            return $n;
+        });
+        out(200, array('ok' => true, 'resolvidos' => $n));
+    }
+    if ($acao !== 'aprovar') falha(400, 'acao');
+    $ped = null;
+    foreach (array_reverse(json_read(data_dir() . '/pedidos-' . $loja . '.json', array())) as $x) if (is_array($x) && isset($x['id']) && $x['id'] === $id) { $ped = $x; break; }
+    if (!$ped) falha(404, 'Pedido não encontrado.');
+    if (imp_g($ped, 'status') !== 'enviado') falha(409, 'Esse pedido já foi decidido.');
+    if (empty($ped['aprovaNoPainel'])) falha(409, 'Esse pedido é aprovado no sistema da loja (Titan), não no painel.');
+    $r = imp_tx(data_dir() . '/decisoes-' . $loja . '.json', array(), function (&$ds) use ($id, $quem) {
+        foreach ($ds as $x) if (is_array($x) && imp_g($x, 'pedido') === $id && imp_g($x, 'estado') === 'pendente') return null;
+        $nova = array('id' => 'dc-' . novo_id(), 'pedido' => $id, 'decisao' => 'aprovar', 'motivo' => '', 'por' => $quem, 'em' => date('c'), 'estado' => 'pendente');
+        $ds[] = $nova;
+        if (count($ds) > 500) $ds = array_slice($ds, -500);
+        return $nova;
+    });
+    if (!$r) falha(409, 'Já foi enviado à Izza; aguarde.');
+    out(200, array('ok' => true, 'decisao' => $r));
+}
+
 // ------------------------------------------------------------------ programa (sem sessao)
 function imp_ip() { return isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : ''; }
 function imp_auth_disp($loja) {
@@ -345,7 +419,7 @@ function imp_rotas_programa($action, $method) {
         $minhas = array();
         foreach ($cfg['impressoras'] as $im) if (imp_g($im, 'disp') === $disp) $minhas[] = array('nome' => imp_g($im, 'nome'), 'ativa' => !!imp_g($im, 'ativa'), 'tipo' => imp_g($im, 'tipo'), 'modelo' => imp_g($im, 'modelo'), 'vias' => imp_g($im, 'vias'), 'papel' => imp_g($im, 'papel'));
         out(200, array('ok' => true, 'loja' => $loja, 'nomeLoja' => isset($db['lojas'][$loja]['nome']) ? $db['lojas'][$loja]['nome'] : $loja,
-            'auto' => $cfg['auto'], 'impressoras' => $minhas, 'trabalhos' => $jobs, 'app' => imp_versao_app(), 'agora' => date('c')));
+            'auto' => $cfg['auto'], 'impressoras' => $minhas, 'trabalhos' => $jobs, 'app' => imp_versao_app(), 'alertas' => imp_alertas_tela($loja), 'agora' => date('c')));
     }
 
     if ($action === 'imp_resultado') {
@@ -362,6 +436,8 @@ function imp_rotas_programa($action, $method) {
         if ($j && !$ok) imp_alerta($loja, 'imp-' . $j['id'], 'Impressão falhou', $j['titulo'] . ' na ' . $j['nomeImpressora'] . ': ' . $j['erro']);
         out(200, array('ok' => true));
     }
+
+    if ($action === 'imp_acao') imp_acao($loja, $disp, $p);
     falha(404, 'not_found');
 }
 
