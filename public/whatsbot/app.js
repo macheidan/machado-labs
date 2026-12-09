@@ -1883,6 +1883,7 @@
     '"Valor", "total" ou "preço" sozinhos depois do pedido são pergunta, não agradecimento.',
     'Pergunta de tempo até 30 min depois do pedido confirmado ("quanto tempo leva?") recebe o tempo da loja de novo; "já saiu?" e pergunta mais tarde vão para a atendente.',
     'Observação do pedido que repete a de uma pizza ("sem cebola") sai uma vez só no resumo; a comanda segue inteira.',
+    'Pix combinado e pedido mudado depois: se o cliente já viu e confirmou o resumo com o total novo, o pedido fecha sem perguntar de novo e a mensagem de envio diz o valor novo e a chave.',
   ];
   var NOMES_FIXOS = ['guaraná = Fruki', 'família ou super família = Super', 'requeijão = Catupiry', 'mussarela = Mozzarella', 'copa = Coppa', 'cogumelo = Champignon', 'alho e óleo = Alho'];
   // Em TEXTO, como as Regras da casa (Fábio, 27/11/2026: "não seria melhor colocar em forma de texto
