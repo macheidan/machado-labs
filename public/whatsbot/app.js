@@ -678,6 +678,9 @@
       { id: 'statusChamaAtendente', rot: 'Conversa aberta perguntando de pedido já feito ("meu pedido está chegando?") chama a atendente na primeira vez.', t: 'sn', p: 'sim' },
       { id: 'imagemNoResumo', rot: 'Imagem que chega com o resumo na tela, faltando só o pagamento: a Izza pede por escrito e a forma de pagamento; na segunda imagem, atendente.', t: 'sn', p: 'sim' },
       { id: 'deSempre', rot: 'Cliente que pediu o mesmo sabor nos 3 últimos pedidos pela Izza: no oi, ela chama pelo nome e pergunta se vai querer o de sempre.', t: 'sn', p: 'sim' },
+      // Revisao de 09/12/2026, resposta do Fábio no mesmo dia (whatsbot src/agente/midia.js).
+      { id: 'figurinhaComoEmoji', rot: 'Figurinha do cliente vale como emoji: nunca chama atendente; com uma pergunta da Izza no ar, ela repete a pergunta, senão fica quieta.', t: 'sn', p: 'sim' },
+      { id: 'imagemPedeEscrito', rot: 'Primeira imagem no meio do pedido: a Izza pede por escrito e repete a pergunta; na segunda imagem, atendente.', t: 'sn', p: 'sim' },
     ] },
     { titulo: 'Pagamento', itens: [
       { id: 'dinheiro', rot: 'Aceita dinheiro', t: 'sn', p: 'sim' },
@@ -1878,6 +1881,8 @@
     'Endereço repetido no cadastro (mesma rua, número e apartamento, com ou sem o nome do condomínio) conta como um só: fica o primeiro e não sai lista.',
     'Pergunta de tempo com o pedido já na loja ("20 min?") recebe o tempo da loja; a Izza nunca diz que uma atendente vai conferir sem ter chamado.',
     '"Valor", "total" ou "preço" sozinhos depois do pedido são pergunta, não agradecimento.',
+    'Pergunta de tempo até 30 min depois do pedido confirmado ("quanto tempo leva?") recebe o tempo da loja de novo; "já saiu?" e pergunta mais tarde vão para a atendente.',
+    'Observação do pedido que repete a de uma pizza ("sem cebola") sai uma vez só no resumo; a comanda segue inteira.',
   ];
   var NOMES_FIXOS = ['guaraná = Fruki', 'família ou super família = Super', 'requeijão = Catupiry', 'mussarela = Mozzarella', 'copa = Coppa', 'cogumelo = Champignon', 'alho e óleo = Alho'];
   // Em TEXTO, como as Regras da casa (Fábio, 27/11/2026: "não seria melhor colocar em forma de texto
