@@ -681,6 +681,8 @@
       // Revisao de 09/12/2026, resposta do Fábio no mesmo dia (whatsbot src/agente/midia.js).
       { id: 'figurinhaComoEmoji', rot: 'Figurinha do cliente vale como emoji: nunca chama atendente; com uma pergunta da Izza no ar, ela repete a pergunta, senão fica quieta.', t: 'sn', p: 'sim' },
       { id: 'imagemPedeEscrito', rot: 'Primeira imagem no meio do pedido: a Izza pede por escrito e repete a pergunta; na segunda imagem, atendente.', t: 'sn', p: 'sim' },
+      // Revisao de 10/12/2026, resposta do Fábio no mesmo dia (whatsbot src/agente/executor.js chamar_humano).
+      { id: 'atrasoChamaAtendente', rot: 'Pedido atrasado, de qualquer canal (WhatsApp, iFood, site): a Izza pede desculpas e chama a atendente na hora, sem pedir nome, telefone nem número do pedido.', t: 'sn', p: 'sim' },
     ] },
     { titulo: 'Pagamento', itens: [
       { id: 'dinheiro', rot: 'Aceita dinheiro', t: 'sn', p: 'sim' },
@@ -1884,6 +1886,8 @@
     'Pergunta de tempo até 30 min depois do pedido confirmado ("quanto tempo leva?") recebe o tempo da loja de novo; "já saiu?" e pergunta mais tarde vão para a atendente.',
     'Observação do pedido que repete a de uma pizza ("sem cebola") sai uma vez só no resumo; a comanda segue inteira.',
     'Pix combinado e pedido mudado depois: se o cliente já viu e confirmou o resumo com o total novo, o pedido fecha sem perguntar de novo e a mensagem de envio diz o valor novo e a chave.',
+    '"Pra minha casa", "aqui em casa", "lá em casa" valem como entrega; "casa" sozinha não.',
+    'Forma de pagamento com erro de digitação ("piz", "pics") vale quando a Izza entende e cita o que o cliente escreveu; "pizza" nunca vira Pix.',
   ];
   var NOMES_FIXOS = ['guaraná = Fruki', 'família ou super família = Super', 'requeijão = Catupiry', 'mussarela = Mozzarella', 'copa = Coppa', 'cogumelo = Champignon', 'alho e óleo = Alho'];
   // Em TEXTO, como as Regras da casa (Fábio, 27/11/2026: "não seria melhor colocar em forma de texto
