@@ -685,6 +685,8 @@
       { id: 'atrasoChamaAtendente', rot: 'Pedido atrasado, de qualquer canal (WhatsApp, iFood, site): a Izza pede desculpas e chama a atendente na hora, sem pedir nome, telefone nem número do pedido.', t: 'sn', p: 'sim' },
       // Revisao do projeto de 10/12/2026, item 8 (whatsbot src/agente/loop.js tamanhosComPreco).
       { id: 'cardapioComTamanhos', rot: 'Opção 2 do menu (ver o cardápio): depois da lista de sabores, a Izza mostra os tamanhos com o preço a partir de cada um e pergunta o tamanho.', t: 'sn', p: 'sim' },
+      // Pedido do Fábio no chat, 10/12/2026 (whatsbot src/agente/executor.js situacaoDasOfertas).
+      { id: 'maisPizzaComObservacao', rot: 'Mais uma pizza e observação na mesma pergunta: "Gostaria de adicionar mais uma pizza? E alguma observação no pedido?"; quando o cliente só recusa borda e bebida, ela sai na hora. Sem esta regra, são duas perguntas, uma por mensagem.', t: 'sn', p: 'sim' },
     ] },
     { titulo: 'Pagamento', itens: [
       { id: 'dinheiro', rot: 'Aceita dinheiro', t: 'sn', p: 'sim' },
