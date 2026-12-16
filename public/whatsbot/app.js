@@ -696,6 +696,7 @@
       // Sinal de pedido grande (Fábio, 16/12/2026: 50% antecipado a partir de R$ 500; whatsbot src/loja.js sinal).
       { id: 'sinalPct', rot: 'Sinal no Pix de pedido grande (% do total, pago antes; 0 desliga)', t: 'num', p: '50' },
       { id: 'sinalAPartir', rot: 'Pedido a partir de (R$) que pede o sinal', t: 'num', p: '500' },
+      { id: 'sinalRecusaAtendente', rot: 'Cliente que insiste que não tem como dar o sinal no Pix, ou quer dar o sinal no cartão: a Izza explica uma vez e, se ele insistir, chama a atendente', t: 'sn', p: 'sim' },
       { id: 'pixHumano', rot: 'Comprovante conferido por uma pessoa (a Izza nunca confirma)', t: 'sn', p: 'sim' },
       { id: 'vale', rot: 'Vale-refeição', t: 'sn', p: '' },
       { id: 'cpfNota', rot: 'CPF ou CNPJ na nota', t: 'radio', op: [['nao', 'Não solicitar CPF ou CNPJ na nota'], ['permite', 'Permitir que o cliente peça CPF ou CNPJ na nota'], ['obriga', 'CPF ou CNPJ na nota é obrigatório']], p: '' },
@@ -1297,7 +1298,7 @@
         '<p class="muted small" style="margin-top:14px">A Izza aceita as formas marcadas (dinheiro, crédito, débito, Banrisul, vale e Pix na maquininha) e recusa as desmarcadas. Desconto para pagamento em dinheiro ela ainda não aplica: o total do pedido é sempre o do cardápio.</p>' +
         '</div>' +
         '<div class="grid-2">' +
-          '<div class="card"><h2>Pix antecipado</h2><div class="stack" style="margin-top:12px">' + itens(['pix', 'pixChave', 'sinalPct', 'sinalAPartir']) + '<p class="muted small">Pedido grande pago em outra forma: a Izza pede o sinal no Pix antes e o restante fica na forma escolhida. O comprovante é sempre conferido por uma pessoa da loja: a Izza nunca confirma que o dinheiro entrou.</p></div></div>' +
+          '<div class="card"><h2>Pix antecipado</h2><div class="stack" style="margin-top:12px">' + itens(['pix', 'pixChave', 'sinalPct', 'sinalAPartir', 'sinalRecusaAtendente']) + '<p class="muted small">Pedido grande pago em outra forma: a Izza pede o sinal no Pix antes e o restante fica na forma escolhida. O comprovante é sempre conferido por uma pessoa da loja: a Izza nunca confirma que o dinheiro entrou.</p></div></div>' +
           '<div class="card"><h2>Na conversa</h2><p class="desc">O que a atendente virtual pergunta na hora de fechar.</p><div class="stack" style="margin-top:12px">' + itens(['trocoPergunta', 'cartaoBandeira']) + '</div></div>' +
         '</div>';
     }
