@@ -689,6 +689,8 @@
       // Pacote de 16/12/2026, decisoes do Fábio (whatsbot src/agente/persona.js, executor.js buscar_item, index.js).
       { id: 'promoTeleAvisaPreco', rot: 'Promoção de entrega (tele) com preço diferente da de balcão: quem já ouviu o preço de balcão ouve uma vez o da entrega, e com a entrega já definida "tem promoção?" responde a de entrega.', t: 'sn', p: 'sim' },
       { id: 'respostaAtendenteVaiParaEla', rot: 'Conversa que a atendente abriu (mensagem da loja para o cliente): a resposta dele em até 24 h vai direto para a atendente, sem o menu da Izza.', t: 'sn', p: 'sim' },
+      // 18/12/2026, pedido do Fábio (whatsbot src/dd/promocoes.js trocas).
+      { id: 'aguaNoLugarDaFruki', rot: 'Cliente que quer água no lugar da Fruki de cortesia da Super leva até 2 Águas 500ml de graça (com ou sem gás, pode misturar); a Izza não oferece a troca.', t: 'sn', p: 'sim' },
     ] },
     { titulo: 'Pagamento', itens: [
       { id: 'dinheiro', rot: 'Aceita dinheiro', t: 'sn', p: 'sim' },
