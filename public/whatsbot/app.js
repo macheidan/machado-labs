@@ -634,6 +634,7 @@
       { id: 'enderecoCedo', rot: 'Pede o endereço logo depois de entrega/retirada', t: 'sn', p: 'sim' },
       { id: 'aprovacaoLoja', rot: 'Pedido passa pela aprovação da loja antes de entrar', t: 'sn', p: 'sim' },
       { id: 'pedidoExistente', rot: 'Assunto de pedido já feito vai para um atendente', t: 'sn', p: 'sim' },
+      { id: 'avisoDeStatus', rot: 'Avisa todo cliente quando o pedido sai para entrega (na retirada, quando fica pronto), mesmo sem ele pedir. Não: só quem pediu aviso', t: 'sn', p: 'sim' },
     ] },
     { titulo: 'Entrega', itens: [
       { id: 'enderecoLoja', rot: 'Endereço da loja (de onde parte o raio)', t: 'txt', p: 'loja:endereco' },
