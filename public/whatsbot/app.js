@@ -3261,7 +3261,7 @@
   // dar OK na janela da Izza Impressora. Servidor: impressao.php (com_*); janela: ComunicadoJanela.cs.
   function pgComunicados(el, l) {
     var pag = document.createElement('div'); pag.className = 'pagina'; el.innerHTML = ''; el.appendChild(pag);
-    var dados = null, timer = null, nomes = [], marcados = {}, rascunho = { titulo: '', texto: '' };
+    var dados = null, timer = null, nomes = [], marcados = {}, rascunho = { titulo: '', texto: '' }, arquivoAberto = false;
     pag.innerHTML = '<div class="page-head"><div><h1>Comunicados</h1><p>Aviso para as atendentes da ' + esc(l.nome) + '. Aparece no meio da tela do computador da loja e só sai quando cada uma der OK.</p></div></div><div class="card vazio">Carregando…</div>';
     function novoHtml() {
       var semPc = !dados.dispositivos.length;
@@ -3294,9 +3294,11 @@
     }
     function listaHtml() {
       var ab = dados.itens.filter(function (c) { return !c.concluidoEm && !c.encerradoEm; });
-      var fe = dados.itens.filter(function (c) { return c.concluidoEm || c.encerradoEm; }).slice(0, 20);
+      var fe = dados.itens.filter(function (c) { return c.concluidoEm || c.encerradoEm; }).slice(0, 30);
       return '<div class="card"><h2>Em aberto</h2>' + (ab.length ? ab.map(function (c) { return cardHtml(c, true); }).join('') : '<div class="vazio" style="margin-top:12px">Nenhum comunicado esperando OK.</div>') + '</div>' +
-        (fe.length ? '<div class="card"><h2>Anteriores</h2>' + fe.map(function (c) { return cardHtml(c, false); }).join('') + '</div>' : '');
+        // concluídos e encerrados ficam guardados em "Arquivados", fechado até alguém abrir (Fábio, 20/12/2026)
+        (fe.length ? '<details class="card" id="com-arq"' + (arquivoAberto ? ' open' : '') + '><summary style="cursor:pointer;list-style:revert"><h2 style="display:inline">Arquivados</h2> <span class="badge">' + fe.length + '</span>' +
+          '<span class="muted small" style="margin-left:8px">todas deram OK ou foram encerrados</span></summary>' + fe.map(function (c) { return cardHtml(c, false); }).join('') + '</details>' : '');
     }
     function guardaRascunho() {
       var t = $('#com-titulo', pag), x = $('#com-texto', pag);
@@ -3334,6 +3336,7 @@
           return recarrega(true);
         }).catch(function (e) { toast(e.message, true); b.disabled = false; });
       };
+      var arq = $('#com-arq', pag); if (arq) arq.ontoggle = function () { arquivoAberto = arq.open; };
       pag.querySelectorAll('[data-encerra]').forEach(function (b) {
         b.onclick = function () {
           confirma('Encerrar este comunicado? Ele sai da tela de todos os computadores, mesmo sem o OK de todas.', 'Encerrar', function () {
