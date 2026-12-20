@@ -326,6 +326,69 @@ function imp_acao($loja, $disp, $p) {
     out(200, array('ok' => true, 'decisao' => $r));
 }
 
+// ------------------------------------------------------------------ comunicados (20/12/2026)
+// Fábio: "janela centralizada no pc com comunicação que vou mandar pras atendentes", "estilo checkbox
+// e ok de cada uma", "enquanto cada uma não der ok, a informação continua". O gerente escreve na
+// página Comunicados do painel e escolhe quem precisa dar OK; a Izza Impressora mostra no centro da
+// tela (das 16:00 às 18:30 aparece, minimiza mas não fecha, às 19:30 fecha e volta no dia seguinte:
+// o horário fica no programa, ComunicadoJanela.cs). Some quando a última atendente dá OK ou quando
+// alguém encerra no painel.
+//   data/comunicados-<loja>.json -> {atendentes: [nomes salvos da loja], itens: [{id, titulo, texto, em, por,
+//                                    atendentes: [{nome, okEm, okPor}], concluidoEm, encerradoEm, encerradoPor}]}
+function com_arq($loja) { return data_dir() . '/comunicados-' . $loja . '.json'; }
+function com_padrao() { return array('atendentes' => array(), 'itens' => array()); }
+function com_nomes($lista) {
+    $r = array(); $vis = array();
+    foreach (array_slice((array)$lista, 0, 40) as $n) {
+        $n = trim(preg_replace('/\s+/u', ' ', mb_substr((string)$n, 0, 40)));
+        $k = mb_strtolower($n, 'UTF-8');
+        if ($n === '' || isset($vis[$k])) continue;
+        $vis[$k] = 1; $r[] = $n;
+    }
+    return $r;
+}
+function com_aberto($c) { return is_array($c) && empty($c['concluidoEm']) && empty($c['encerradoEm']); }
+// o que o programa recebe no imp_poll: os abertos, do mais antigo ao mais novo
+function com_abertos_programa($loja) {
+    $d = json_read(com_arq($loja), com_padrao());
+    $out = array();
+    foreach ((array)imp_g($d, 'itens', array()) as $c) {
+        if (!com_aberto($c)) continue;
+        $at = array();
+        foreach ((array)imp_g($c, 'atendentes', array()) as $a) $at[] = array('nome' => (string)imp_g($a, 'nome', ''), 'ok' => !empty($a['okEm']), 'okEm' => (string)imp_g($a, 'okEm', ''));
+        $out[] = array('id' => (string)$c['id'], 'titulo' => (string)imp_g($c, 'titulo', ''), 'texto' => (string)imp_g($c, 'texto', ''),
+            'em' => (string)imp_g($c, 'em', ''), 'por' => (string)imp_g($c, 'porNome', ''), 'atendentes' => $at);
+    }
+    return $out;
+}
+// OK de uma atendente (pela janela do programa)
+function com_ok($loja, $disp, $p) {
+    $id = mb_substr((string)imp_g($p, 'id', ''), 0, 40); $nome = trim((string)imp_g($p, 'nome', ''));
+    if ($id === '' || $nome === '') falha(400, 'id');
+    $dd = json_read(imp_arq_disp($loja), array('dispositivos' => array()));
+    $quem = (string)imp_g(imp_g(imp_g($dd, 'dispositivos', array()), $disp, array()), 'nome', 'computador');
+    $r = imp_tx(com_arq($loja), com_padrao(), function (&$d) use ($id, $nome, $quem) {
+        foreach ($d['itens'] as &$c) {
+            if (imp_g($c, 'id') !== $id) continue;
+            if (!com_aberto($c)) return 'fechado';
+            $achou = false; $faltam = 0;
+            foreach ($c['atendentes'] as &$a) {
+                if (mb_strtolower($a['nome'], 'UTF-8') === mb_strtolower($nome, 'UTF-8')) { $achou = true; if (empty($a['okEm'])) { $a['okEm'] = date('c'); $a['okPor'] = $quem; } }
+                if (empty($a['okEm'])) $faltam++;
+            }
+            unset($a);
+            if (!$achou) return 'nome';
+            if ($faltam === 0) $c['concluidoEm'] = date('c');
+            return $faltam;
+        }
+        unset($c);
+        return 'fechado';
+    });
+    if ($r === 'nome') falha(404, 'Esse nome não está no comunicado.');
+    if ($r === 'fechado') falha(409, 'Esse comunicado já foi encerrado.');
+    out(200, array('ok' => true, 'faltam' => $r));
+}
+
 // ------------------------------------------------------------------ programa (sem sessao)
 function imp_ip() { return isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : ''; }
 function imp_auth_disp($loja) {
@@ -419,7 +482,7 @@ function imp_rotas_programa($action, $method) {
         $minhas = array();
         foreach ($cfg['impressoras'] as $im) if (imp_g($im, 'disp') === $disp) $minhas[] = array('nome' => imp_g($im, 'nome'), 'ativa' => !!imp_g($im, 'ativa'), 'tipo' => imp_g($im, 'tipo'), 'modelo' => imp_g($im, 'modelo'), 'vias' => imp_g($im, 'vias'), 'papel' => imp_g($im, 'papel'));
         out(200, array('ok' => true, 'loja' => $loja, 'nomeLoja' => isset($db['lojas'][$loja]['nome']) ? $db['lojas'][$loja]['nome'] : $loja,
-            'auto' => $cfg['auto'], 'impressoras' => $minhas, 'trabalhos' => $jobs, 'app' => imp_versao_app(), 'alertas' => imp_alertas_tela($loja), 'agora' => date('c')));
+            'auto' => $cfg['auto'], 'impressoras' => $minhas, 'trabalhos' => $jobs, 'app' => imp_versao_app(), 'alertas' => imp_alertas_tela($loja), 'comunicados' => com_abertos_programa($loja), 'agora' => date('c')));
     }
 
     if ($action === 'imp_resultado') {
@@ -438,6 +501,7 @@ function imp_rotas_programa($action, $method) {
     }
 
     if ($action === 'imp_acao') imp_acao($loja, $disp, $p);
+    if ($action === 'imp_comunicado_ok') com_ok($loja, $disp, $p);
     falha(404, 'not_found');
 }
 
@@ -452,9 +516,52 @@ function imp_rotas_painel($action, $method, $eu, $db) {
         out(200, array('ok' => true, 'dispositivos' => imp_dispositivos_publicos($loja), 'config' => imp_cfg($db['lojas'][$loja]['config']),
             'fila' => array_reverse($fila), 'app' => imp_versao_app(), 'agora' => date('c')));
     }
+    if ($action === 'comunicados' && $method === 'GET') {
+        $loja = isset($_GET['loja']) ? (string)$_GET['loja'] : '';
+        exige($eu, $db, $loja, 'horario');
+        $d = json_read(com_arq($loja), com_padrao());
+        out(200, array('ok' => true, 'atendentes' => (array)imp_g($d, 'atendentes', array()), 'itens' => array_reverse(array_slice((array)imp_g($d, 'itens', array()), -60)),
+            'dispositivos' => imp_dispositivos_publicos($loja), 'agora' => date('c')));
+    }
     if ($method !== 'POST') return;
     $d = corpo();
     $loja = isset($d['loja']) ? (string)$d['loja'] : '';
+
+    if ($action === 'com_atendentes' || $action === 'com_novo' || $action === 'com_encerrar') {
+        exige($eu, $db, $loja, 'horario');
+        $quem = (string)(imp_g($eu, 'nome') ?: $eu['email']);
+        if ($action === 'com_atendentes') {
+            $lista = com_nomes(imp_g($d, 'atendentes', array()));
+            imp_tx(com_arq($loja), com_padrao(), function (&$x) use ($lista) { $x['atendentes'] = $lista; });
+            out(200, array('ok' => true, 'atendentes' => $lista));
+        }
+        if ($action === 'com_novo') {
+            $titulo = mb_substr(trim((string)imp_g($d, 'titulo', '')), 0, 120);
+            $texto = mb_substr(trim(str_replace("\r", '', (string)imp_g($d, 'texto', ''))), 0, 3000);
+            $quemOk = com_nomes(imp_g($d, 'para', array()));
+            if ($texto === '') falha(400, 'Escreva o comunicado.');
+            if (!$quemOk) falha(400, 'Marque quem precisa dar OK.');
+            $lista = com_nomes(array_merge((array)imp_g($d, 'atendentes', array()), $quemOk));
+            $novo = array('id' => novo_id(), 'titulo' => $titulo, 'texto' => $texto, 'em' => date('c'), 'por' => $eu['email'], 'porNome' => $quem,
+                'atendentes' => array_map(function ($n) { return array('nome' => $n); }, $quemOk));
+            imp_tx(com_arq($loja), com_padrao(), function (&$x) use ($novo, $lista) {
+                $x['atendentes'] = $lista;
+                $x['itens'][] = $novo;
+                if (count($x['itens']) > 200) $x['itens'] = array_slice($x['itens'], -200);
+            });
+            db_tx(function (&$db) use ($eu, $loja, $novo) { db_log($db, $eu['email'], $loja, 'mandou um comunicado', ($novo['titulo'] ?: mb_substr($novo['texto'], 0, 60)) . ' · ' . count($novo['atendentes']) . ' atendente(s)'); });
+            out(200, array('ok' => true, 'comunicado' => $novo));
+        }
+        $id = (string)imp_g($d, 'id', '');
+        $n = imp_tx(com_arq($loja), com_padrao(), function (&$x) use ($id, $eu) {
+            foreach ($x['itens'] as &$c) if (imp_g($c, 'id') === $id && com_aberto($c)) { $c['encerradoEm'] = date('c'); $c['encerradoPor'] = $eu['email']; return 1; }
+            unset($c);
+            return 0;
+        });
+        if (!$n) falha(404, 'Comunicado não encontrado ou já encerrado.');
+        db_tx(function (&$db) use ($eu, $loja) { db_log($db, $eu['email'], $loja, 'encerrou um comunicado', ''); });
+        out(200, array('ok' => true));
+    }
 
     if ($action === 'imp_codigo') {
         exige($eu, $db, $loja, 'horario');

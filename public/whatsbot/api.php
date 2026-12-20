@@ -105,7 +105,7 @@ function bot_auth($db, $loja) {
     if ($hash === '' || !hash_equals($hash, hash('sha256', $m[1]))) falha(401, 'token invalido');
 }
 
-if ($action === 'imp_parear' || $action === 'imp_poll' || $action === 'imp_resultado' || $action === 'imp_acao') imp_rotas_programa($action, $method);
+if ($action === 'imp_parear' || $action === 'imp_poll' || $action === 'imp_resultado' || $action === 'imp_acao' || $action === 'imp_comunicado_ok') imp_rotas_programa($action, $method);
 
 // Eventos da Saipos (webhook da Order API, 24/11/2026): a Saipos chama este endereco quando o
 // pedido que a Izza mandou muda de status la: CONFIRMED, READY_TO_DELIVER, DISPATCHED,
@@ -361,7 +361,7 @@ if (!$eu) falha(401, 'unauthorized');
 if ($method === 'POST' && (empty($_SERVER['HTTP_X_WB']) || $_SERVER['HTTP_X_WB'] !== '1')) falha(403, 'csrf');
 
 // impressoras e fila de impressao (impressao.php)
-if (in_array($action, array('impressao', 'imp_codigo', 'imp_remover', 'imp_config', 'imprimir'), true)) imp_rotas_painel($action, $method, $eu, $db);
+if (in_array($action, array('impressao', 'imp_codigo', 'imp_remover', 'imp_config', 'imprimir', 'comunicados', 'com_atendentes', 'com_novo', 'com_encerrar'), true)) imp_rotas_painel($action, $method, $eu, $db);
 
 if ($action === 'estado' && $method === 'GET') {
     $lojas = array();

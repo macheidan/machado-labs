@@ -113,6 +113,8 @@
       { g: 'Dia a dia', id: 'quadro', ic: '▦', nome: 'Pedidos', ve: true },
       { g: 'Dia a dia', id: 'alertas', ic: '⚑', nome: 'Alertas', cont: alertasAbertos(l), ve: true },
       { g: 'Dia a dia', id: 'pedidos', ic: '▤', nome: 'Histórico', ve: true },
+      // Comunicados (20/12/2026): aviso para as atendentes na Izza Impressora, com OK de cada uma
+      { g: 'Dia a dia', id: 'comunicados', ic: '✉', nome: 'Comunicados', ve: po.horario },
       { g: 'Dia a dia', id: 'numeros', ic: '☎', nome: 'Números', cont: l ? l.config.numeros.length : 0, ve: po.numeros },
       // Loja na ordem do pedido (26/11/2026): quando atende, o que vende, como entrega, como cobra,
       // regras da casa, impressao; Clientes e consulta e fica por ultimo. `ef` e o selo da aba:
@@ -190,7 +192,7 @@
       c = $('#sub-conteudo');
     }
     if (!l && S.pagina !== 'lojas') { c.innerHTML = '<div class="card vazio">Nenhuma loja ainda.' + (eu.superadmin ? ' Cadastre a primeira em <b>Lojas</b>.' : '') + '</div>'; return; }
-    ({ geral: pgGeral, numeros: pgNumeros, regras: pgRegras, funcionamento: pgFuncionamento, fluxo: pgFluxo, frases: pgFrases, pedidos: pgPedidos, quadro: pgQuadro, clientes: pgClientes, alertas: pgAlertas, impressao: pgImpressao, integracoes: pgIntegracoes, entrega: pgEntrega, pagamento: function (c, l) { pgFicha(c, l, 'pagamento'); }, regrasloja: function (c, l) { pgFicha(c, l, 'regras'); }, cardapio: function (c, l) { pgFicha(c, l, 'tamanhos'); }, instrucoes: pgInstrucoes, ferramentas: pgFerramentas, equipe: pgEquipe, historico: pgHistorico, lojas: pgLojas })[S.pagina](c, l);
+    ({ geral: pgGeral, numeros: pgNumeros, regras: pgRegras, funcionamento: pgFuncionamento, fluxo: pgFluxo, frases: pgFrases, pedidos: pgPedidos, quadro: pgQuadro, clientes: pgClientes, alertas: pgAlertas, comunicados: pgComunicados, impressao: pgImpressao, integracoes: pgIntegracoes, entrega: pgEntrega, pagamento: function (c, l) { pgFicha(c, l, 'pagamento'); }, regrasloja: function (c, l) { pgFicha(c, l, 'regras'); }, cardapio: function (c, l) { pgFicha(c, l, 'tamanhos'); }, instrucoes: pgInstrucoes, ferramentas: pgFerramentas, equipe: pgEquipe, historico: pgHistorico, lojas: pgLojas })[S.pagina](c, l);
   }
 
   function ir(p) {
@@ -3251,6 +3253,105 @@
     });
     pgImpressoras($('#imp-a', el), l, true);
     pgComanda($('#imp-b', el), l, true);
+  }
+
+  // ------------------------------------------------------------- Comunicados (20/12/2026)
+  // Fábio: "janela centralizada no pc com comunicação que vou mandar pras atendentes", "checkbox e ok
+  // de cada uma", "enquanto cada uma não der ok, a informação continua". Quem aparece aqui precisa
+  // dar OK na janela da Izza Impressora. Servidor: impressao.php (com_*); janela: ComunicadoJanela.cs.
+  function pgComunicados(el, l) {
+    var pag = document.createElement('div'); pag.className = 'pagina'; el.innerHTML = ''; el.appendChild(pag);
+    var dados = null, timer = null, nomes = [], marcados = {}, rascunho = { titulo: '', texto: '' };
+    pag.innerHTML = '<div class="page-head"><div><h1>Comunicados</h1><p>Aviso para as atendentes da ' + esc(l.nome) + '. Aparece no meio da tela do computador da loja e só sai quando cada uma der OK.</p></div></div><div class="card vazio">Carregando…</div>';
+    function novoHtml() {
+      var semPc = !dados.dispositivos.length;
+      return '<div class="card"><h2>Novo comunicado</h2>' +
+        (semPc ? '<div class="aviso" style="margin-top:10px">Nenhum computador com a <b>Izza Impressora</b> nesta loja. Instale em <b>Configurações &gt; Loja &gt; Impressão</b>: é ela que mostra o comunicado.</div>' : '') +
+        '<label class="campo" style="display:block;margin-top:12px"><span class="small muted">Título (opcional)</span><input id="com-titulo" maxlength="120" style="width:100%" placeholder="Ex.: Mudança no horário de domingo" value="' + esc(rascunho.titulo) + '"></label>' +
+        '<label class="campo" style="display:block;margin-top:10px"><span class="small muted">Comunicado</span><textarea id="com-texto" rows="6" maxlength="3000" style="width:100%" placeholder="Escreva o que as atendentes precisam saber.">' + esc(rascunho.texto) + '</textarea></label>' +
+        '<div style="margin-top:12px"><span class="small muted">Quem precisa dar OK</span><div id="com-nomes" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">' +
+        (nomes.length ? nomes.map(function (n, i) {
+          return '<span class="chip-chk"><label style="display:inline-flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" data-n="' + i + '"' + (marcados[n] !== false ? ' checked' : '') + '> ' + esc(n) + '</label>' +
+            '<button type="button" class="btn sm" data-tira="' + i + '" title="Tirar da lista" style="padding:0 6px;min-height:0;border:0;background:none">×</button></span>';
+        }).join('') : '<span class="muted small">Nenhuma atendente na lista ainda.</span>') + '</div>' +
+        '<div style="display:flex;gap:8px;margin-top:8px;max-width:420px"><input id="com-add" maxlength="40" placeholder="Nome da atendente" style="flex:1"><button type="button" class="btn sm" id="com-add-btn">+ Adicionar</button></div></div>' +
+        '<p class="muted small" style="margin:12px 0 0">Na Izza Impressora a janela aparece das <b>16h às 18h30</b> (dá para minimizar, não para fechar). Às <b>19h30</b> ela fecha sozinha e volta no dia seguinte às 16h, até todas darem OK.</p>' +
+        '<div class="acoes" style="margin-top:12px"><button class="btn pri" id="com-enviar">Enviar comunicado</button></div></div>';
+    }
+    function cardHtml(c, aberto) {
+      var ok = c.atendentes.filter(function (a) { return a.okEm; }).length;
+      var st = c.encerradoEm ? '<span class="badge">encerrado ' + esc(dataHora(c.encerradoEm)) + '</span>'
+        : c.concluidoEm ? '<span class="badge ok">todas deram OK · ' + esc(dataHora(c.concluidoEm)) + '</span>'
+        : '<span class="badge warn">' + ok + ' de ' + c.atendentes.length + ' deram OK</span>';
+      return '<div class="linha-item" style="padding:12px 0;border-top:1px solid var(--border)"><div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap">' +
+        '<div style="min-width:0;flex:1"><b>' + esc(c.titulo || 'Comunicado') + '</b> ' + st + '<div class="muted small">' + esc(dataHora(c.em) + ' · ' + (c.porNome || c.por || '')) + '</div>' +
+        '<div style="white-space:pre-wrap;margin-top:6px">' + esc(c.texto) + '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + c.atendentes.map(function (a) {
+          return a.okEm ? '<span class="badge ok" title="' + esc('OK em ' + dataHora(a.okEm) + (a.okPor ? ' · ' + a.okPor : '')) + '">✓ ' + esc(a.nome) + ' · ' + esc(hora(a.okEm)) + '</span>'
+            : '<span class="badge warn">' + esc(a.nome) + ' · falta OK</span>';
+        }).join('') + '</div></div>' +
+        (aberto ? '<button class="btn sm" data-encerra="' + esc(c.id) + '">Encerrar</button>' : '') + '</div></div>';
+    }
+    function listaHtml() {
+      var ab = dados.itens.filter(function (c) { return !c.concluidoEm && !c.encerradoEm; });
+      var fe = dados.itens.filter(function (c) { return c.concluidoEm || c.encerradoEm; }).slice(0, 20);
+      return '<div class="card"><h2>Em aberto</h2>' + (ab.length ? ab.map(function (c) { return cardHtml(c, true); }).join('') : '<div class="vazio" style="margin-top:12px">Nenhum comunicado esperando OK.</div>') + '</div>' +
+        (fe.length ? '<div class="card"><h2>Anteriores</h2>' + fe.map(function (c) { return cardHtml(c, false); }).join('') + '</div>' : '');
+    }
+    function guardaRascunho() {
+      var t = $('#com-titulo', pag), x = $('#com-texto', pag);
+      if (t) rascunho.titulo = t.value; if (x) rascunho.texto = x.value;
+      pag.querySelectorAll('#com-nomes [data-n]').forEach(function (c) { marcados[nomes[+c.getAttribute('data-n')]] = c.checked; });
+    }
+    function desenhaNovo() { guardaRascunho(); $('#com-novo', pag).innerHTML = novoHtml(); liga(); }
+    function desenha() {
+      var head = pag.querySelector('.page-head').outerHTML;
+      pag.innerHTML = head + '<div id="com-novo">' + novoHtml() + '</div><div id="com-lista">' + listaHtml() + '</div>';
+      liga();
+    }
+    function salvaNomes() { return api('com_atendentes', { loja: l.id, atendentes: nomes }).catch(function (e) { toast(e.message, true); }); }
+    function liga() {
+      var add = function () {
+        var i = $('#com-add', pag), n = i.value.trim().replace(/\s+/g, ' ');
+        if (!n) return;
+        if (!nomes.some(function (x) { return x.toLowerCase() === n.toLowerCase(); })) { nomes.push(n); marcados[n] = true; salvaNomes(); }
+        i.value = ''; desenhaNovo(); $('#com-add', pag).focus();
+      };
+      $('#com-add-btn', pag).onclick = add;
+      $('#com-add', pag).onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); add(); } };
+      pag.querySelectorAll('[data-tira]').forEach(function (b) {
+        b.onclick = function () { guardaRascunho(); nomes.splice(+b.getAttribute('data-tira'), 1); salvaNomes(); desenhaNovo(); };
+      });
+      $('#com-enviar', pag).onclick = function () {
+        guardaRascunho();
+        var para = nomes.filter(function (n) { return marcados[n] !== false; });
+        if (!rascunho.texto.trim()) { toast('Escreva o comunicado.', true); return; }
+        if (!para.length) { toast('Marque quem precisa dar OK.', true); return; }
+        var b = this; b.disabled = true;
+        api('com_novo', { loja: l.id, titulo: rascunho.titulo, texto: rascunho.texto, para: para, atendentes: nomes }).then(function () {
+          toast('Comunicado enviado. Aparece na Izza Impressora das 16h às 18h30.');
+          rascunho = { titulo: '', texto: '' };
+          return recarrega(true);
+        }).catch(function (e) { toast(e.message, true); b.disabled = false; });
+      };
+      pag.querySelectorAll('[data-encerra]').forEach(function (b) {
+        b.onclick = function () {
+          confirma('Encerrar este comunicado? Ele sai da tela de todos os computadores, mesmo sem o OK de todas.', 'Encerrar', function () {
+            return api('com_encerrar', { loja: l.id, id: b.getAttribute('data-encerra') }).then(function () { toast('Comunicado encerrado.'); return recarrega(); });
+          });
+        };
+      });
+    }
+    function recarrega(tudo) {
+      return api('comunicados&loja=' + encodeURIComponent(l.id)).then(function (j) {
+        var primeira = !dados; dados = j;
+        if (primeira) nomes = (j.atendentes || []).slice();
+        if (primeira || tudo) desenha(); else { $('#com-lista', pag).innerHTML = listaHtml(); liga(); }
+      });
+    }
+    recarrega().catch(function (e) { pag.innerHTML = '<div class="card vazio">' + esc(e.message) + '</div>'; });
+    // os OKs chegam enquanto a página está aberta
+    timer = setInterval(function () { if (!pag.isConnected) { clearInterval(timer); return; } recarrega().catch(function () {}); }, 8000);
   }
 
   // ------------------------------------------------------------- Impressoras (Izza Impressora)
