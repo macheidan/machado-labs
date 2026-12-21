@@ -689,6 +689,8 @@
       // Revisao de 10/12/2026, resposta do Fábio no mesmo dia (whatsbot src/agente/executor.js chamar_humano).
       { id: 'atrasoChamaAtendente', rot: 'Pedido atrasado, de qualquer canal (WhatsApp, iFood, site): a Izza pede desculpas e chama a atendente na hora, sem pedir nome, telefone nem número do pedido.', t: 'sn', p: 'sim' },
       // Revisao do projeto de 10/12/2026, item 8 (whatsbot src/agente/loop.js tamanhosComPreco).
+      // Fábio, 21/12/2026: "pode retirar todo texto quando o cliente pede cardapio, mande só a imagem" (whatsbot src/agente/cardapio-imagem.js soImagem).
+      { id: 'cardapioSoImagem', rot: 'Cliente pede o cardápio (opção 2 do menu, clique de anúncio ou pedido antes de começar o pedido): a Izza manda só a imagem do cardápio, sem texto. Não: manda a imagem e o texto com o link, a lista e os tamanhos.', t: 'sn', p: 'sim' },
       { id: 'cardapioComTamanhos', rot: 'Opção 2 do menu (ver o cardápio): depois da lista de sabores, a Izza mostra os tamanhos com o preço a partir de cada um e pergunta o tamanho.', t: 'sn', p: 'sim' },
       // Pacote de 16/12/2026, decisoes do Fábio (whatsbot src/agente/persona.js, executor.js buscar_item, index.js).
       { id: 'promoTeleAvisaPreco', rot: 'Promoção de entrega (tele) com preço diferente da de balcão: quem já ouviu o preço de balcão ouve uma vez o da entrega, e com a entrega já definida "tem promoção?" responde a de entrega.', t: 'sn', p: 'sim' },
@@ -753,8 +755,8 @@
   var PIX_LOJA = { dame: 'pix@damepizza.com.br', lov: 'pix@lovpizza.com.br' };
   // link do cardapio que a Izza manda hoje (persona.js do whatsbot)
   var LINK_LOJA = { dame: 'damepizza.com.br/cardapio', lov: 'lovpizza.com.br/cardapio' };
-  // A MESMA do bot: whatsbot src/loja.js IMAGEM_CARDAPIO_PADRAO (Lov ainda sem imagem: Não).
-  var IMAGEM_CARDAPIO_LOJA = { dame: 'assets/cardapio-dame.jpg' };
+  // A MESMA do bot: whatsbot src/loja.js IMAGEM_CARDAPIO_PADRAO.
+  var IMAGEM_CARDAPIO_LOJA = { dame: 'assets/cardapio-dame.jpg', lov: 'assets/cardapio-lov.jpg' };
   // mesmo endereco que a Izza informa (src/roteiro/textos.js do whatsbot)
   var END_LOJA = { dame: 'Rua Carazinho, 443 - Petrópolis', lov: 'Av. Anita Garibaldi, 1593 - Boa Vista' };
   function copiaCardapio(c) {
