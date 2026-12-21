@@ -664,6 +664,8 @@
     { titulo: 'Pizza', itens: [
       { id: 'fatiada', rot: 'Fatiada', t: 'radio', op: [['sim', 'Vem fatiada'], ['sePedir', 'Não vem; fatia se pedir'], ['nao', 'Não fatia']], p: 'sePedir' },
       { id: 'linkCardapio', rot: 'Link do cardápio que a Izza manda', t: 'txt', p: 'loja:link' },
+      // Fábio, 21/12/2026: "use a v5 dame quando o cliente perguntar pra izza o cardapio" (whatsbot src/loja.js imagemCardapio).
+      { id: 'imagemCardapio', rot: 'Imagem do cardápio que a Izza manda antes do link (uma vez por conversa). Caminho na pasta da Izza (ex.: assets/cardapio-dame.jpg) ou endereço https://; Não desliga', t: 'txt', p: 'loja:imagemCardapio' },
     ] },
     // Regras que a Izza segue por CODIGO (whatsbot src/loja.js PADRAO). Nao aparecem nas paginas da
     // Loja: ficam escritas em Plataforma > Instruções e regras > Regras do código (Fábio, 27/11/2026:
@@ -751,6 +753,8 @@
   var PIX_LOJA = { dame: 'pix@damepizza.com.br', lov: 'pix@lovpizza.com.br' };
   // link do cardapio que a Izza manda hoje (persona.js do whatsbot)
   var LINK_LOJA = { dame: 'damepizza.com.br/cardapio', lov: 'lovpizza.com.br/cardapio' };
+  // A MESMA do bot: whatsbot src/loja.js IMAGEM_CARDAPIO_PADRAO (Lov ainda sem imagem: Não).
+  var IMAGEM_CARDAPIO_LOJA = { dame: 'assets/cardapio-dame.jpg' };
   // mesmo endereco que a Izza informa (src/roteiro/textos.js do whatsbot)
   var END_LOJA = { dame: 'Rua Carazinho, 443 - Petrópolis', lov: 'Av. Anita Garibaldi, 1593 - Boa Vista' };
   function copiaCardapio(c) {
@@ -797,6 +801,7 @@
         else if (p === 'cardapio:bordas') p = c ? (c.bordas.length ? 'sim' : 'nao') : '';
         else if (p === 'loja:pix') p = PIX_LOJA[l.id] || '';
         else if (p === 'loja:link') p = LINK_LOJA[l.id] || '';
+        else if (p === 'loja:imagemCardapio') p = IMAGEM_CARDAPIO_LOJA[l.id] || 'Não';
         else if (p === 'loja:endereco') p = END_LOJA[l.id] || '';
         else if (p === 'loja:cidade') p = END_LOJA[l.id] ? 'Porto Alegre / RS' : '';
         v[it.id] = p;
