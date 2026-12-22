@@ -627,6 +627,10 @@
     { titulo: 'Entrega e retirada', itens: [
       { id: 'entrega', rot: 'Faz entrega', t: 'sn', p: 'sim' },
       { id: 'retirada', rot: 'Aceita retirada no balcão', t: 'sn', p: 'sim' },
+      // Fábio, 22/12/2026 (Lov): segunda só tele-entrega; whatsbot src/loja.js retiradaFolgaHoje
+      { id: 'retiradaDiasSem', rot: 'Dias sem retirada no balcão (só tele-entrega)', t: 'dias', p: '' },
+      { id: 'retiradaDiasMotivo', rot: 'Nesses dias, se o cliente perguntar por quê, a Izza diz', t: 'txt', p: 'É por causa da nova legislação, que proíbe trabalhar 6 dias na semana: nesse dia a gente atende só com tele-entrega.' },
+      { id: 'retiradaDiasOnde', rot: 'Nesses dias, se o cliente perguntar onde a loja está, a Izza diz', t: 'txt', p: 'Hoje a gente está atendendo de outra unidade, por isso é só tele-entrega.' },
     ] },
     { titulo: 'Agendamento', itens: [
       { id: 'agendamento', rot: 'Aceita pedido agendado para mais tarde', t: 'sn', p: 'sim' },
@@ -838,7 +842,27 @@
     return '<div class="item-ficha"><span>' + esc(it.rot) + '</span><div class="seg" data-sn="' + it.id + '">' +
       SIM_NAO.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (v === o[0] ? 'on' : '') + '"' + dis + '>' + o[1] + '</button>'; }).join('') + '</div></div>';
   }
+  // dias da semana guardados como "seg,qua" (Dias sem retirada, 22/12/2026)
+  var DIAS_SEM = [['dom', 'Dom'], ['seg', 'Seg'], ['ter', 'Ter'], ['qua', 'Qua'], ['qui', 'Qui'], ['sex', 'Sex'], ['sab', 'Sáb']];
+  function htmlDias(it, v, dis) {
+    var tem = String(v || '').split(',');
+    return '<div class="item-ficha"><span>' + esc(it.rot) + '</span><div class="seg" data-dias="' + it.id + '">' +
+      DIAS_SEM.map(function (d) { return '<button type="button" data-v="' + d[0] + '" class="' + (tem.indexOf(d[0]) >= 0 ? 'on' : '') + '"' + dis + '>' + d[1] + '</button>'; }).join('') + '</div></div>';
+  }
+  function htmlTxtFicha(it, v, dis) {
+    return '<label class="campo"><span>' + esc(it.rot) + '</span><input type="text" maxlength="300" data-fv="' + it.id + '" value="' + esc(v == null ? '' : v) + '"' + dis + '></label>';
+  }
   function ligaSn(el, valores) {
+    el.querySelectorAll('[data-dias]').forEach(function (seg) {
+      seg.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button'); if (!b || b.disabled) return;
+        b.classList.toggle('on');
+        valores[seg.getAttribute('data-dias')] = [].map.call(seg.querySelectorAll('button.on'), function (x) { return x.getAttribute('data-v'); }).join(',');
+      });
+    });
+    el.querySelectorAll('[data-fv]').forEach(function (i) {
+      i.addEventListener('input', function () { valores[i.getAttribute('data-fv')] = i.value; });
+    });
     el.querySelectorAll('[data-sn]').forEach(function (seg) {
       seg.addEventListener('click', function (ev) {
         var b = ev.target.closest('button'); if (!b || b.disabled) return;
@@ -972,6 +996,9 @@
       // entrega e retirada vieram de "Regras da loja" (26/11/2026); salvam junto com a entrega
       '<div class="card"><h2>Entrega e retirada ' + seloFicha(l) + '</h2><p class="desc">O que a loja oferece' + (fichaViva(l) ? ': com “Não”, a Izza recusa aquela modalidade e nem pergunta “entrega ou retirada?”.' : '. Fica na ficha da loja.') + ' Salva com o botão <b>Salvar entrega</b>.</p>' +
         '<div class="stack" style="margin-top:12px">' + htmlSn(ITEM_FICHA.entrega, f.valores.entrega, dis) + htmlSn(ITEM_FICHA.retirada, f.valores.retirada, dis) +
+        htmlDias(ITEM_FICHA.retiradaDiasSem, f.valores.retiradaDiasSem, dis) +
+        htmlTxtFicha(ITEM_FICHA.retiradaDiasMotivo, f.valores.retiradaDiasMotivo, dis) +
+        htmlTxtFicha(ITEM_FICHA.retiradaDiasOnde, f.valores.retiradaDiasOnde, dis) +
         htmlSn(ITEM_FICHA.taxaAnuncia, f.valores.taxaAnuncia, dis) + '</div>' +
         '<p class="muted small">Sem anunciar, a taxa só aparece no resumo do pedido ou quando o cliente pergunta.</p></div>' +
       // ponto de partida
